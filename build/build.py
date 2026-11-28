@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Збирає статичний сайт у ../site. Запуск: python3 build.py
 Домен змінюється в content.py (DOMAIN) — усі canonical/hreflang/sitemap/OG оновляться автоматично."""
-import json, os, shutil, html, subprocess, sys
+import json, os, shutil, html, subprocess, sys, hashlib, base64
 from pathlib import Path
 from PIL import Image
 from content import *
@@ -11,6 +11,18 @@ SITE = ROOT.parent / "site"
 SRC = ROOT / "source-images"
 TODAY = "2026-11-05"
 e = html.escape
+
+# ---------- Google Tag Manager (аналітика) ----------
+# Змінити контейнер: лише GTM_ID. Хеш для CSP (_headers) рахується автоматично.
+GTM_ID = "GTM-5RLM4C67"
+GTM_JS = ("(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
+          "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
+          "j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})"
+          "(window,document,'script','dataLayer','%s');" % GTM_ID)
+GTM_HEAD = "<!-- Google Tag Manager -->\n<script>" + GTM_JS + "</script>\n<!-- End Google Tag Manager -->"
+GTM_BODY = ('<!-- Google Tag Manager (noscript) -->\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=%s" '
+            'height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>\n<!-- End Google Tag Manager (noscript) -->' % GTM_ID)
+GTM_HASH = "sha256-" + base64.b64encode(hashlib.sha256(GTM_JS.encode()).digest()).decode()
 SIZES = {}
 
 # ---------- зображення ----------
@@ -63,6 +75,7 @@ def hreflangs():
 def head_common(title, desc, canonical, locale, alts, og_alt):
     return f'''<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{GTM_HEAD}
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -171,6 +184,7 @@ def page(cur):
 {schema(cur)}
 </head>
 <body>
+{GTM_BODY}
 <div id="bg" aria-hidden="true"></div>
 <a class="skip" href="#top">{e(c["skip"])}</a>
 <header><div class="wrap">
@@ -258,6 +272,7 @@ def chooser():
 {schema("uk").split(chr(10))[0]}
 </head>
 <body>
+{GTM_BODY}
 <div id="bg" aria-hidden="true"></div>
 <main id="top"><section class="hero"><div class="wrap"><div class="panel choose">
  <span class="tag">Online · English · Română · Українська</span>
@@ -276,12 +291,14 @@ def not_found():
 <html lang="uk">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+{GTM_HEAD}
 <title>404 — Kateryna Parkhomenko</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
+{GTM_BODY}
 <div id="bg" aria-hidden="true"></div>
 <main><section class="hero"><div class="wrap"><div class="panel choose">
  <span class="tag">404</span>
@@ -323,12 +340,12 @@ def main():
     write("sitemap.xml", "\n".join(sm) + "\n")
     write("_redirects", "# Автовибір мови за налаштуваннями браузера лише для відвідувачів кореня сайту (боти без Accept-Language бачать сторінку вибору мови).\n"
           "/  /uk/  302!  Language=uk\n/  /ro/  302!  Language=ro\n/  /ru/  302!  Language=ru\n/  /en/  302!  Language=en\n")
-    write("_headers", """/*
+    write("_headers", f"""/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; style-src 'self'; script-src 'self' '{GTM_HASH}' https://www.googletagmanager.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; frame-src https://www.googletagmanager.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 /img/*
   Cache-Control: public, max-age=2592000
 /assets/*
