@@ -12,17 +12,12 @@ SRC = ROOT / "source-images"
 TODAY = "2026-11-05"
 e = html.escape
 
-# ---------- Google Tag Manager (аналітика) ----------
-# Змінити контейнер: лише GTM_ID. Хеш для CSP (_headers) рахується автоматично.
-GTM_ID = "GTM-5RLM4C67"
-GTM_JS = ("(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});"
-          "var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;"
-          "j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})"
-          "(window,document,'script','dataLayer','%s');" % GTM_ID)
-GTM_HEAD = "<!-- Google Tag Manager -->\n<script>" + GTM_JS + "</script>\n<!-- End Google Tag Manager -->"
-GTM_BODY = ('<!-- Google Tag Manager (noscript) -->\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=%s" '
-            'height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>\n<!-- End Google Tag Manager (noscript) -->' % GTM_ID)
-GTM_HASH = "sha256-" + base64.b64encode(hashlib.sha256(GTM_JS.encode()).digest()).decode()
+# ---------- Google Analytics 4 (gtag.js, пряме підключення) ----------
+# Змінити ресурс GA4: лише GA_ID. Хеш для CSP (_headers) рахується автоматично.
+GA_ID = "G-LY5CXF8DZM"
+GA_JS = "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','%s');" % GA_ID
+GA_HEAD = ('<!-- Google tag (gtag.js) -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=%s"></script>\n<script>%s</script>' % (GA_ID, GA_JS))
+GA_HASH = "sha256-" + base64.b64encode(hashlib.sha256(GA_JS.encode()).digest()).decode()
 SIZES = {}
 
 # ---------- зображення ----------
@@ -75,7 +70,7 @@ def hreflangs():
 def head_common(title, desc, canonical, locale, alts, og_alt):
     return f'''<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{GTM_HEAD}
+{GA_HEAD}
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -184,7 +179,6 @@ def page(cur):
 {schema(cur)}
 </head>
 <body>
-{GTM_BODY}
 <div id="bg" aria-hidden="true"></div>
 <a class="skip" href="#top">{e(c["skip"])}</a>
 <header><div class="wrap">
@@ -272,7 +266,6 @@ def chooser():
 {schema("uk").split(chr(10))[0]}
 </head>
 <body>
-{GTM_BODY}
 <div id="bg" aria-hidden="true"></div>
 <main id="top"><section class="hero"><div class="wrap"><div class="panel choose">
  <span class="tag">Online · English · Română · Українська</span>
@@ -291,14 +284,13 @@ def not_found():
 <html lang="uk">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-{GTM_HEAD}
+{GA_HEAD}
 <title>404 — Kateryna Parkhomenko</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css">
 </head>
 <body>
-{GTM_BODY}
 <div id="bg" aria-hidden="true"></div>
 <main><section class="hero"><div class="wrap"><div class="panel choose">
  <span class="tag">404</span>
@@ -345,7 +337,7 @@ def main():
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
-  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://www.googletagmanager.com https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; style-src 'self'; script-src 'self' '{GTM_HASH}' https://www.googletagmanager.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; frame-src https://www.googletagmanager.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; style-src 'self'; script-src 'self' '{GA_HASH}' https://www.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 /img/*
   Cache-Control: public, max-age=2592000
 /assets/*
